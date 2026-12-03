@@ -4,10 +4,18 @@
   <input type="range" name="{{ name }}" min="{{ lo }}" max="{{ hi }}" step="{{ step }}" value="{{ val }}">
 </label>
 {%- endmacro %}
-{% macro bars(items) -%}
+{% macro yesno(name, label, val=0) -%}
+<label>{{ label }}
+  <select name="{{ name }}">
+    <option value="0" {% if val == 0 %}selected{% endif %}>No</option>
+    <option value="1" {% if val == 1 %}selected{% endif %}>Yes</option>
+  </select>
+</label>
+{%- endmacro %}
+{% macro bars(items, n=10) -%}
 {% set top = items[0].importance %}
 <div class="bars">
-{% for f in items %}
+{% for f in items[:n] %}
   <div class="bar"><span>{{ f.feature }}</span><i style="--w: {{ (f.importance / top * 100)|round(1) }}%"></i><em>{{ '%.0f' % (f.importance*100) }}%</em></div>
 {% endfor %}
 </div>
@@ -17,7 +25,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SleepSense: sleep disorder and sleep quality predictor</title>
+<title>SleepSense: sleep disorder risk and sleep quality predictor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -38,8 +46,9 @@
 <section id="predict" class="panel active">
   <div class="intro">
     <h1>How well will you sleep tonight?</h1>
-    <p>Tell us about your day. A model trained on 374 people guesses whether your habits look like
-    insomnia or sleep apnea, and what sleep quality you'd give yourself out of 10.</p>
+    <p>Tell us about your day. A model trained on {{ '{:,}'.format(metrics.dataset.rows) }} people
+    estimates your sleep disorder risk, the sleep quality you'd give yourself out of 10,
+    and which habit would help most.</p>
   </div>
 
   <div class="layout">
@@ -48,47 +57,77 @@
         <legend>About you</legend>
         <div class="pair">
           <label>Gender
-            <select name="Gender">
-              {% for o in metrics.options['Gender'] %}<option>{{ o }}</option>{% endfor %}
+            <select name="gender">
+              {% for o in metrics.options['gender'] %}<option {% if o == 'Female' %}selected{% endif %}>{{ o }}</option>{% endfor %}
             </select>
           </label>
-          {{ slider('Age', 'Age', 18, 65, 1, 30, 'years') }}
+          {{ slider('age', 'Age', 18, 69, 1, 24, 'years') }}
         </div>
-        <label>Job
-          <select name="Occupation">
-            {% for o in metrics.options['Occupation'] %}
-            <option {% if o == 'Software Engineer' %}selected{% endif %}>{{ o }}</option>
-            {% endfor %}
-          </select>
-        </label>
-      </fieldset>
-
-      <fieldset>
-        <legend>Your typical day</legend>
-        {{ slider('Sleep Duration', 'Hours of sleep', 4, 10, 0.1, 6.5, 'h') }}
-        {{ slider('Stress Level', 'Stress level', 1, 10, 1, 6, 'out of 10') }}
-        {{ slider('Physical Activity Level', 'Exercise', 10, 100, 1, 45, 'min') }}
-        {{ slider('Daily Steps', 'Steps', 2000, 12000, 100, 6000, '') }}
-      </fieldset>
-
-      <fieldset>
-        <legend>Your body</legend>
-        <label>BMI
-          <select name="BMI Category">
-            {% for o in metrics.options['BMI Category'] %}<option>{{ o }}</option>{% endfor %}
-          </select>
-        </label>
-        {{ slider('Heart Rate', 'Resting heart rate', 55, 95, 1, 72, 'bpm') }}
+        {{ slider('bmi', 'BMI', 16, 45, 0.5, 26, '') }}
         <div class="pair">
-          {{ slider('Systolic BP', 'Blood pressure, top number', 100, 150, 1, 125, '') }}
-          {{ slider('Diastolic BP', 'Bottom number', 65, 100, 1, 82, '') }}
+          <label>Mental health
+            <select name="mental_health_condition">
+              <option value="Healthy" selected>No condition</option>
+              <option value="Anxiety">Anxiety</option>
+              <option value="Depression">Depression</option>
+              <option value="Both">Anxiety and depression</option>
+            </select>
+          </label>
+          <label>You are more of a
+            <select name="chronotype">
+              <option value="Morning">Morning person</option>
+              <option value="Neutral">Neither</option>
+              <option value="Evening" selected>Night owl</option>
+            </select>
+          </label>
         </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your sleep</legend>
+        {{ slider('sleep_duration_hrs', 'Hours of sleep', 3, 10.5, 0.1, 6.2, 'h') }}
+        <div class="pair">
+          {{ slider('sleep_latency_mins', 'Time to fall asleep', 5, 60, 1, 22, 'min') }}
+          {{ slider('wake_episodes_per_night', 'Times you wake up', 0, 8, 1, 3, '') }}
+        </div>
+        <div class="pair">
+          {{ slider('nap_duration_mins', 'Nap', 0, 90, 5, 15, 'min') }}
+          {{ slider('weekend_sleep_diff_hrs', 'Extra sleep on weekends', 0, 4, 0.1, 1.5, 'h') }}
+        </div>
+        {{ yesno('sleep_aid_used', 'Use a sleep aid (pills, melatonin)?') }}
+      </fieldset>
+
+      <fieldset>
+        <legend>Your day</legend>
+        {{ slider('stress_score', 'Stress level', 1, 10, 0.5, 6, 'out of 10') }}
+        <div class="pair">
+          {{ slider('work_hours_that_day', 'Work or study', 0, 14, 0.5, 8, 'h') }}
+          {{ slider('steps_that_day', 'Steps', 1000, 18000, 100, 6500, '') }}
+        </div>
+        <div class="pair">
+          {{ yesno('exercise_day', 'Exercised today?') }}
+          {{ yesno('shift_work', 'Night or shift work?') }}
+        </div>
+        {{ slider('heart_rate_resting_bpm', 'Resting heart rate', 45, 95, 1, 68, 'bpm') }}
+      </fieldset>
+
+      <fieldset>
+        <legend>Before bed</legend>
+        <div class="pair">
+          {{ slider('caffeine_mg_before_bed', 'Caffeine', 0, 300, 10, 50, 'mg') }}
+          {{ slider('alcohol_units_before_bed', 'Alcohol', 0, 5, 0.5, 0, 'drinks') }}
+        </div>
+        <div class="pair">
+          {{ slider('screen_time_before_bed_mins', 'Screen time', 0, 180, 5, 60, 'min') }}
+          {{ slider('room_temperature_celsius', 'Bedroom temperature', 15, 30, 0.5, 21, '°C') }}
+        </div>
+        <p class="hint">A cup of coffee is about 90 mg of caffeine.</p>
       </fieldset>
 
       <p class="presets">Or load an example person:
-        <button type="button" data-preset="healthy">a relaxed engineer</button>
-        <button type="button" data-preset="insomnia">a stressed salesperson</button>
-        <button type="button" data-preset="apnea">a nurse with high blood pressure</button>
+        <button type="button" data-preset="healthy">a well-rested teacher</button>
+        <button type="button" data-preset="mild">a student cramming for exams</button>
+        <button type="button" data-preset="severe">a stressed night-shift nurse</button>
       </p>
     </form>
 
@@ -97,13 +136,15 @@
         <circle r="92" class="face"/>
         <g id="ticks"></g>
         <path id="sleepArc" class="sleep-arc"/>
-        <text y="-4" class="clock-big" id="clockHours">6.5 h</text>
-        <text y="18" class="clock-small" id="clockTimes">00:30 to 07:00</text>
+        <text y="-4" class="clock-big" id="clockHours">6.2 h</text>
+        <text y="18" class="clock-small" id="clockTimes">00:48 to 07:00</text>
       </svg>
 
       <div class="block">
-        <p class="label">Sleep disorder</p>
-        <p class="verdict" id="disorder">…</p>
+        <p class="label">Sleep disorder risk</p>
+        <p class="verdict" id="risk">…</p>
+        <div class="meter"><i id="riskMark"></i></div>
+        <div class="meter-labels"><span>Healthy</span><span>Mild</span><span>Moderate</span><span>Severe</span></div>
         <div id="probs"></div>
         <p id="advice" class="advice"></p>
       </div>
@@ -115,8 +156,8 @@
       </div>
 
       <div class="block">
-        <p class="label">Worth changing</p>
-        <ul id="tips"></ul>
+        <p class="label">What would help most</p>
+        <ul id="whatif"></ul>
       </div>
     </aside>
   </div>
@@ -126,15 +167,16 @@
 <section id="report" class="panel">
   <div class="intro">
     <h1>How the models did</h1>
-    <p>Each problem was tried with three algorithms. 80% of the people were used for training
-    (with 5-fold cross-validation) and the other 20% were kept aside as a final test.
+    <p>Each problem was tried with three algorithms. 80% of the {{ '{:,}'.format(metrics.dataset.rows) }}
+    people were used for training (with 5-fold cross-validation) and the other 20%
+    ({{ '{:,}'.format(metrics.classification.test_size) }} people) were kept aside as a final test.
     The best model on the test set powers the "Try it" page.</p>
   </div>
 
   <div class="report">
     <section>
-      <h2>Sleep disorder (classification)</h2>
-      <p class="note">Predicts one of three classes: None, Insomnia, Sleep Apnea.</p>
+      <h2>Sleep disorder risk (classification)</h2>
+      <p class="note">Predicts one of four levels: Healthy, Mild, Moderate, Severe. F1 is the macro average over the four levels, so the rare Severe class counts as much as Healthy.</p>
       <table>
         <thead><tr><th>Model</th><th>Cross-val accuracy</th><th>Test accuracy</th><th>Test F1</th></tr></thead>
         <tbody>
@@ -149,22 +191,33 @@
         </tbody>
       </table>
 
-      <h3>Where the {{ metrics.classification.best }} got it right and wrong</h3>
-      <p class="note">Rows are the real answer, columns are what the model said, for the {{ metrics.classification.confusion_matrix|map('sum')|sum }} test people.</p>
+      <h3>Where {{ metrics.classification.best }} got it right and wrong</h3>
+      <p class="note">Rows are the real level, columns are what the model said, for the test people.</p>
       <table class="cm">
         <thead><tr><th></th>{% for l in metrics.classification.labels %}<th>said {{ l }}</th>{% endfor %}</tr></thead>
         <tbody>
         {% for row in metrics.classification.confusion_matrix %}
         {% set i = loop.index0 %}
         <tr><th>really {{ metrics.classification.labels[i] }}</th>
-          {% for v in row %}<td class="{{ 'diag' if loop.index0 == i else ('miss' if v else '') }}">{{ v }}</td>{% endfor %}
+          {% for v in row %}<td class="{{ 'diag' if loop.index0 == i else ('miss' if v else '') }}">{{ '{:,}'.format(v) }}</td>{% endfor %}
         </tr>
         {% endfor %}
         </tbody>
       </table>
 
+      <h3>Scores for each level</h3>
+      <table>
+        <thead><tr><th>Level</th><th>Precision</th><th>Recall</th><th>F1</th><th>People</th></tr></thead>
+        <tbody>
+        {% for c in metrics.classification.labels %}{% set s = metrics.classification.per_class[c] %}
+        <tr><td>{{ c }}</td><td>{{ '%.3f' % s.precision }}</td><td>{{ '%.3f' % s.recall }}</td><td>{{ '%.3f' % s['f1-score'] }}</td><td>{{ '{:,}'.format(s.support|int) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+
       <h3>What the classifier looks at most</h3>
-      {{ bars(metrics.classification.feature_importance) }}
+      <p class="note">How much the F1 score drops when one input is shuffled, scaled to add up to 100%.</p>
+      {{ bars(metrics.classification.feature_importance, 8) }}
     </section>
 
     <section>
@@ -185,15 +238,8 @@
       </table>
 
       <h3>What decides sleep quality</h3>
-      {{ bars(metrics.regression.feature_importance) }}
-    </section>
-
-    <section class="wide">
-      <h2>The decision tree, written out</h2>
-      <p class="note">This is the depth-4 decision tree classifier. Read it top to bottom like a flowchart.
-      Numbers are scaled so 0 means average; for yes/no columns like "BMI Category_Overweight",
-      above 0.5 means yes.</p>
-      <pre class="tree">{{ metrics.classification.tree_rules }}</pre>
+      <p class="note">How much R² drops when one input is shuffled, scaled to add up to 100%.</p>
+      {{ bars(metrics.regression.feature_importance, 8) }}
     </section>
   </div>
 </section>
@@ -204,37 +250,39 @@
     <h1>About the project</h1>
 
     <h2>The problem</h2>
-    <p>Insomnia and sleep apnea often go undiagnosed because people don't link them to their daily
-    habits. We wanted to see whether simple, easy-to-collect numbers (hours slept, stress, steps,
-    BMI, blood pressure, heart rate and job) are enough for a model to:</p>
+    <p>Most people with a sleep disorder are never diagnosed, because a sleep study is expensive
+    and people don't connect poor sleep to their daily habits. We wanted to see whether simple
+    things a person can tell us (hours slept, how long it takes to fall asleep, stress, work hours,
+    caffeine, alcohol, screen time, BMI and mental health) are enough for a model to:</p>
     <ol>
-      <li>flag a likely sleep disorder, and which one (classification), and</li>
-      <li>estimate how a person would rate their own sleep from 1 to 10 (regression).</li>
+      <li>estimate their sleep disorder risk: Healthy, Mild, Moderate or Severe (classification), and</li>
+      <li>estimate how they would rate their own sleep from 1 to 10 (regression).</li>
     </ol>
 
     <h2>The data</h2>
-    <p>The <a href="https://www.kaggle.com/datasets/uom190346a/sleep-health-and-lifestyle-dataset" target="_blank" rel="noopener">Sleep Health and Lifestyle Dataset</a>
-    from Kaggle has {{ metrics.dataset.rows }} people and 13 columns.
-    {% set c = metrics.dataset.disorder_counts %}{{ c['None'] }} have no disorder,
-    {{ c['Insomnia'] }} have insomnia and {{ c['Sleep Apnea'] }} have sleep apnea.</p>
+    <p>The <a href="https://www.kaggle.com/datasets/mohankrishnathalla/sleep-health-and-daily-performance-dataset" target="_blank" rel="noopener">Sleep Health &amp; Daily Performance Dataset</a>
+    from Kaggle has {{ '{:,}'.format(metrics.dataset.rows) }} records and {{ metrics.dataset.columns }} columns, with no missing values and no duplicates.
+    {% set c = metrics.dataset.risk_counts %}{{ '{:,}'.format(c['Healthy']) }} people are Healthy,
+    {{ '{:,}'.format(c['Mild']) }} Mild, {{ '{:,}'.format(c['Moderate']) }} Moderate and {{ '{:,}'.format(c['Severe']) }} Severe.
+    The records are synthetic, but their patterns are calibrated against published sleep research.</p>
 
     <h2>What we did</h2>
     <ol>
-      <li>Cleaned the data: split blood pressure ("126/83") into two numbers and merged the
-      duplicate "Normal Weight" label into "Normal".</li>
+      <li>Picked 21 inputs a person can answer without a sleep tracker or a lab test.</li>
       <li>Turned text columns into numbers with one-hot encoding and scaled the numeric columns.</li>
-      <li>Trained Logistic/Linear Regression, a Decision Tree and a Random Forest for each problem.</li>
-      <li>Compared them with cross-validation and a held-out test set, and kept the best one.</li>
+      <li>Trained Logistic/Linear Regression, a Random Forest and Gradient Boosting for each problem.</li>
+      <li>Compared them with 5-fold cross-validation and a held-out test set of 20,000 people, and kept the best one.</li>
+      <li>On the "Try it" page, the model is re-run with one habit changed at a time to show which change helps most.</li>
     </ol>
 
     <h2>What we found</h2>
-    <p>Hours of sleep and stress level explain most of the sleep quality score. BMI and blood
-    pressure are what separate sleep apnea from the rest, while short sleep with high stress
-    points to insomnia.</p>
+    <p>Mental health and hours of sleep are the two biggest drivers of disorder risk, followed by
+    stress, BMI, night wakings and how long it takes to fall asleep. Sleep quality depends mostly
+    on sleep duration. The job a person does matters very little once their habits are known.</p>
 
     <h2>Limitations</h2>
-    <p>The dataset is small and partly synthetic, with many repeated rows, so the scores are
-    higher than they would be on real patients. This is a classroom demo, not a medical tool.</p>
+    <p>The data is synthetic, so the models learn the patterns built into it rather than real
+    patients. This is a classroom project, not a medical tool.</p>
   </div>
 </section>
 </main>
