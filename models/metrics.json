@@ -1,0 +1,195 @@
+{
+  "dataset": {
+    "rows": 374,
+    "disorder_counts": {
+      "None": 219,
+      "Sleep Apnea": 78,
+      "Insomnia": 77
+    }
+  },
+  "classification": {
+    "results": [
+      {
+        "model": "Logistic Regression",
+        "cv_accuracy": 0.903,
+        "test_accuracy": 0.96,
+        "test_f1_macro": 0.9421
+      },
+      {
+        "model": "Decision Tree",
+        "cv_accuracy": 0.8897,
+        "test_accuracy": 0.92,
+        "test_f1_macro": 0.8799
+      },
+      {
+        "model": "Random Forest",
+        "cv_accuracy": 0.8896,
+        "test_accuracy": 0.9733,
+        "test_f1_macro": 0.9569
+      }
+    ],
+    "best": "Random Forest",
+    "labels": [
+      "Insomnia",
+      "None",
+      "Sleep Apnea"
+    ],
+    "confusion_matrix": [
+      [
+        14,
+        0,
+        1
+      ],
+      [
+        0,
+        44,
+        0
+      ],
+      [
+        1,
+        0,
+        15
+      ]
+    ],
+    "feature_importance": [
+      {
+        "feature": "BMI Category",
+        "importance": 0.2493
+      },
+      {
+        "feature": "Diastolic BP",
+        "importance": 0.1476
+      },
+      {
+        "feature": "Occupation",
+        "importance": 0.1361
+      },
+      {
+        "feature": "Systolic BP",
+        "importance": 0.1229
+      },
+      {
+        "feature": "Sleep Duration",
+        "importance": 0.0798
+      },
+      {
+        "feature": "Age",
+        "importance": 0.0782
+      },
+      {
+        "feature": "Physical Activity Level",
+        "importance": 0.0695
+      },
+      {
+        "feature": "Daily Steps",
+        "importance": 0.0426
+      },
+      {
+        "feature": "Heart Rate",
+        "importance": 0.0378
+      },
+      {
+        "feature": "Stress Level",
+        "importance": 0.0237
+      },
+      {
+        "feature": "Gender",
+        "importance": 0.0124
+      }
+    ],
+    "tree_rules": "|--- BMI Category_Normal <= 0.5\n|   |--- Physical Activity Level <= -0.1\n|   |   |--- Systolic BP <= -0.0\n|   |   |   |--- class: None\n|   |   |--- Systolic BP >  -0.0\n|   |   |   |--- Heart Rate <= 0.8\n|   |   |   |   |--- class: Insomnia\n|   |   |   |--- Heart Rate >  0.8\n|   |   |   |   |--- class: Sleep Apnea\n|   |--- Physical Activity Level >  -0.1\n|   |   |--- Occupation_Doctor <= 0.5\n|   |   |   |--- Sleep Duration <= 1.3\n|   |   |   |   |--- class: Sleep Apnea\n|   |   |   |--- Sleep Duration >  1.3\n|   |   |   |   |--- class: Sleep Apnea\n|   |   |--- Occupation_Doctor >  0.5\n|   |   |   |--- class: Insomnia\n|--- BMI Category_Normal >  0.5\n|   |--- Diastolic BP <= 0.1\n|   |   |--- Systolic BP <= 0.1\n|   |   |   |--- Occupation_Teacher <= 0.5\n|   |   |   |   |--- class: None\n|   |   |   |--- Occupation_Teacher >  0.5\n|   |   |   |   |--- class: None\n|   |   |--- Systolic BP >  0.1\n|   |   |   |--- Sleep Duration <= 0.0\n|   |   |   |   |--- class: None\n|   |   |   |--- Sleep Duration >  0.0\n|   |   |   |   |--- class: None\n|   |--- Diastolic BP >  0.1\n|   |   |--- Systolic BP <= 0.3\n|   |   |   |--- class: Insomnia\n|   |   |--- Systolic BP >  0.3\n|   |   |   |--- class: Sleep Apnea\n"
+  },
+  "regression": {
+    "results": [
+      {
+        "model": "Linear Regression",
+        "cv_r2": 0.9277,
+        "test_r2": 0.9683,
+        "test_mae": 0.1161
+      },
+      {
+        "model": "Decision Tree",
+        "cv_r2": 0.9543,
+        "test_r2": 0.986,
+        "test_mae": 0.0387
+      },
+      {
+        "model": "Random Forest",
+        "cv_r2": 0.9684,
+        "test_r2": 0.9902,
+        "test_mae": 0.0364
+      }
+    ],
+    "best": "Random Forest",
+    "feature_importance": [
+      {
+        "feature": "Sleep Duration",
+        "importance": 0.7929
+      },
+      {
+        "feature": "Stress Level",
+        "importance": 0.1018
+      },
+      {
+        "feature": "Occupation",
+        "importance": 0.0432
+      },
+      {
+        "feature": "Heart Rate",
+        "importance": 0.0347
+      },
+      {
+        "feature": "Age",
+        "importance": 0.0093
+      },
+      {
+        "feature": "Daily Steps",
+        "importance": 0.0088
+      },
+      {
+        "feature": "BMI Category",
+        "importance": 0.0042
+      },
+      {
+        "feature": "Diastolic BP",
+        "importance": 0.002
+      },
+      {
+        "feature": "Systolic BP",
+        "importance": 0.0014
+      },
+      {
+        "feature": "Physical Activity Level",
+        "importance": 0.0013
+      },
+      {
+        "feature": "Gender",
+        "importance": 0.0004
+      }
+    ]
+  },
+  "options": {
+    "Gender": [
+      "Female",
+      "Male"
+    ],
+    "Occupation": [
+      "Accountant",
+      "Doctor",
+      "Engineer",
+      "Lawyer",
+      "Manager",
+      "Nurse",
+      "Sales Representative",
+      "Salesperson",
+      "Scientist",
+      "Software Engineer",
+      "Teacher"
+    ],
+    "BMI Category": [
+      "Normal",
+      "Obese",
+      "Overweight"
+    ]
+  }
+}
