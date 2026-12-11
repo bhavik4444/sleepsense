@@ -89,11 +89,12 @@ async function predict() {
     });
     r = await res.json();
   } catch {
+    tellRoom("error");
     $("risk").textContent = "Server not running";
     $("advice").textContent = "Start it with: python app.py";
     return;
   }
-  if (r.error) { $("risk").textContent = r.error; return; }
+  if (r.error) { $("risk").textContent = r.error; tellRoom("error"); return; }
 
   $("risk").textContent = r.risk;
   $("risk").style.setProperty("--accent", COLORS[r.risk]);
@@ -115,6 +116,18 @@ async function predict() {
         return `<li${w.combined ? ' class="combined"' : ""}>${w.change}${bits.length ? ` <span class="gain">→ ${bits.join(", ")}</span>` : ""}</li>`;
       }).join("")
     : "<li>Nothing the model can see would make a real difference. Keep it up!</li>";
+  tellRoom("ready");
+}
+
+// In ?room mode the page sits inside the portfolio's 3D desk. Tell the desk
+// once a real prediction has come back, so it only swaps its stand-in screen
+// for this page when the model is actually answering.
+const inRoom = document.documentElement.classList.contains("room") && window.parent !== window;
+let roomTold = false;
+function tellRoom(status) {
+  if (!inRoom || roomTold) return;
+  roomTold = status === "ready";
+  window.parent.postMessage({ type: "portfolio-room", project: "sleepsense", status }, "*");
 }
 
 form.addEventListener("input", schedulePredict);

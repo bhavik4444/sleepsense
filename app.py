@@ -5,7 +5,12 @@ Run:  .venv/bin/python app.py     then open http://127.0.0.1:5000
 """
 
 import json
+import os
 from pathlib import Path
+
+# One-row predictions gain nothing from OpenMP threads, and threaded servers
+# (Flask debug, gunicorn --threads) can deadlock inside HistGradientBoosting.
+os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import joblib
 import pandas as pd

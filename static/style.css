@@ -153,3 +153,30 @@ footer { max-width: 1120px; margin: 0 auto; padding: 20px 24px 40px; font-size: 
   * { transition: none !important; scroll-behavior: auto !important; }
 }
 #whatif li.combined { list-style: none; margin-left: -20px; padding-top: 6px; border-top: 1px dashed var(--rule); font-weight: 700; }
+
+/* ---------- ?room: compact view for the monitor in the portfolio desk ----------
+   Six inputs the models lean on most, the verdict, and the top suggestion.
+   Hidden inputs keep their defaults and are still sent with every prediction. */
+.room-title { display: none; }
+.room body { background: #fff; overflow: hidden; font-size: 18px; }
+.room .top, .room .intro, .room footer, .room #report, .room #about, .room legend,
+.room #clock, .room #probs, .room .advice, .room .hint, .room .meter-labels { display: none; }
+.room main { max-width: none; padding: 0; }
+.room .layout { grid-template-columns: 1.1fr 1fr; gap: 0; height: 100vh; }
+.room #form { height: 100vh; padding: 30px 40px 0; display: flex; flex-direction: column; }
+.room .room-title { order: -2; }
+.room fieldset:nth-of-type(2) { order: -1; margin-bottom: 20px; }
+.room .room-title { display: block; margin: 0 0 24px; font-size: 22px; font-weight: 700; }
+.room .room-title span { font-size: 15px; font-weight: 400; color: var(--soft); margin-left: 8px; }
+.room fieldset { border: 0; padding: 0; margin: 0 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 28px; }
+.room .pair { display: contents; }
+.room fieldset > :not(.keep):not(.pair), .room .pair > :not(.keep) { display: none; }
+.room label { font-size: 16px; }
+.room .presets { margin: auto 0 26px; font-size: 15px; line-height: 1.7; }
+.room .result { position: static; height: 100vh; overflow: hidden; background: var(--paper); padding: 30px 40px; display: flex; flex-direction: column; justify-content: center; }
+.room .block { padding: 18px 0; }
+.room .block:first-of-type { border-top: 0; }
+.room .verdict { font-size: 52px; line-height: 1.05; }
+.room .quality span { font-size: 44px; }
+.room #whatif { font-size: 16px; }
+.room #whatif li:nth-child(n+3) { display: none; }
